@@ -1,0 +1,22 @@
+# CodeBuild : compile le firmware CAN (SWC + RTE + BSW + CanDrv virtuel) en binaire x86-64 autonome
+# et le dépose là où le conteneur can-sim le cherche.
+# Variables d'environnement du projet CodeBuild : PROJECT_ID, RESULTS_BUCKET, DUT (défaut KECU)
+version: 0.2
+phases:
+  install:
+    commands:
+      - yum install -y gcc glibc-static make python3 >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq gcc make python3 libc6-dev)
+  pre_build:
+    commands:
+      - mkdir -p work && cd work
+      # code du projet (SWC, RTE, BSW) et DBC, déjà déposés par l'écran Firmware Build
+      - aws s3 cp s3://$RESULTS_BUCKET/projects/$PROJECT_ID/src/firmware_src.zip . && unzip -q firmware_src.zip -d fw
+      - aws s3 cp s3://$RESULTS_BUCKET/projects/$PROJECT_ID/can/input.dbc fw/dbc/input.dbc
+  build:
+    commands:
+      - cd fw
+      # configuration Com/PduR/CanIf générée depuis le DBC du projet : même source que le restbus
+      - make STATIC=1 DBC=dbc/input.dbc DUT=${DUT:-KECU}
+  post_build:
+    commands:
+      - aws s3 cp build/firmware s3://$RESULTS_BUCKET/projects/$PROJECT_ID/build/firmware_can_wrapper
