@@ -1,0 +1,19 @@
+version: 0.2
+env:
+  variables:
+    ECR_REPO: vecu-can-sim
+phases:
+  pre_build:
+    commands:
+      - REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $REGISTRY
+      - TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-8)
+  build:
+    commands:
+      - cd vecu_can_integration
+      - bash build_lambdas.sh ../vecu_restbus
+      - docker build -t $REGISTRY/$ECR_REPO:$TAG -t $REGISTRY/$ECR_REPO:latest build/ecs
+  post_build:
+    commands:
+      - docker push $REGISTRY/$ECR_REPO:$TAG
+      - docker push $REGISTRY/$ECR_REPO:latest
