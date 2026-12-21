@@ -1,0 +1,23 @@
+# CodeBuild « vecu-can-firmware » : compile le firmware CAN à partir des fichiers DÉPOSÉS PAR LE TESTEUR dans la plateforme
+# (S3 projects/<pid>/software/, dossier plat) + le DBC du projet + le gabarit de la plateforme (BSW simulée, CanDrv virtuel).
+# Variables : PROJECT_ID (fournie au lancement), RESULTS_BUCKET, DUT (nœud testé, KECU par défaut).
+version: 0.2
+phases:
+  install:
+    commands:
+      - (yum install -y glibc-static >/dev/null 2>&1 || dnf install -y glibc-static >/dev/null 2>&1 || apt-get install -y libc6-dev >/dev/null 2>&1 || true)
+      - gcc --version | head -1 && make --version | head -1 && python3 --version
+  build:
+    commands:
+      - test -n "$PROJECT_ID" && test -n "$RESULTS_BUCKET"
+      - mkdir -p sw out tpl
+      - aws s3 cp "s3://$RESULTS_BUCKET/projects/$PROJECT_ID/software/" ./sw/ --recursive
+      - aws s3 cp "s3://$RESULTS_BUCKET/projects/$PROJECT_ID/can/input.dbc" ./input.dbc
+      - aws s3 cp "s3://$RESULTS_BUCKET/templates/vecu_bsw_sim_template.zip" ./tpl.zip
+      - python3 -c "import zipfile; zipfile.ZipFile('tpl.zip').extractall('tpl')"
+      - sh tpl/tools/build_flat.sh sw input.dbc "${DUT:-KECU}" out
+      - ls -l out/firmware
+  post_build:
+    commands:
+      - aws s3 cp out/firmware "s3://$RESULTS_BUCKET/projects/$PROJECT_ID/build/firmware_can_wrapper"
+      - if [ -f out/bsw_cfg_report.md ]; then aws s3 cp out/bsw_cfg_report.md "s3://$RESULTS_BUCKET/projects/$PROJECT_ID/build/bsw_cfg_report.md"; fi

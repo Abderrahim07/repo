@@ -1,0 +1,21 @@
+can_rest_api_id            = "e9rne0vrik"
+can_project_id_resource_id = "<id de la ressource /projects/{id}>"
+can_authorizer_id          = "<id de l'autorisateur Cognito>"
+can_build_dir              = "../vecu_can_integration/build"   # contient vecu_can_model.zip et vecu_can_sim.zip
+
+# Rôle existant
+can_lambda_role_name   = "lambda-vecu-role"
+# can_lambda_role_arn  = "arn:aws:iam::535534157017:role/lambda-vecu-role"   # si iam:GetRole est refusé
+can_attach_role_policy = false   # true seulement si le rôle n'a pas déjà accès à S3 (projects/*/can/*) et à vecu-projects
+
+# Mode firmware (can_firmware.tf)
+can_vpc_id           = "<vpc-...>"
+can_subnet_ids       = ["<subnet-privé-a>", "<subnet-privé-b>"]   # avec NAT ou endpoints S3/ECR/logs/DynamoDB
+can_assign_public_ip = false
+# can_permissions_boundary_arn = "arn:aws:iam::535534157017:policy/<boundary Capgemini>"
+# Pour réutiliser des rôles existants au lieu d'en créer :
+# can_ecs_execution_role_arn = "arn:aws:iam::535534157017:role/<ecs-task-execution-role>"
+# can_ecs_task_role_arn      = "arn:aws:iam::535534157017:role/<ecs-task-role>"
+# can_grant_lambda_run_task  = false   # si iam:PutRolePolicy est refusé : ajouter la policy à la main
+
+# Build du firmware (can_firmware_build.tf) : rien d'obligatoire. Option : can_fw_build_role_arn = "arn:aws:iam::535534157017:role/<role-codebuild>"
